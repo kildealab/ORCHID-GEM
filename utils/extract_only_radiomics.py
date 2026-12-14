@@ -6,10 +6,12 @@ from matplotlib import pyplot as plt
 import json
 import sys
 import gc
-
-sys.path.append('../utils')
+import time
+sys.path.append('/utils')
 import radiomics_utils
 from radiomics_utils import *
+import dicom_utils
+from dicom_utils import *
 
 path_patients = '../examples/GBM_burdenko_example/'
 path_save   = '../examples/output_example'
@@ -24,35 +26,57 @@ def main():
               "Please ALSO specify the ROI of interest and image of interest. You can write 'all' for both.")
         exit()
         
-    elif len(sys.argv)>=4:
+    elif len(sys.argv)>=2:
         patient = sys.argv[1]
         ROI_name = sys.argv[2]
-        images = sys.argv[3]
-        
+       
         if patient.lower() == "all":
             patients_to_sort = sorted([f for f in os.listdir(path_patients)])
             for path in patients_to_sort:
                 path_patient = path_patients+path
                 paths_images_all = get_all_folder_images(path_patient)
-                
+                folder_path_radiomics = check_main_radiomics_per_patient(path_patient,path_save)+'/'
+                new_path_save_images = get_path_images_patient(path_patient,path_save)
+
                 for path in paths_images_all:
                     set_images = get_set_images(path)
                     if len(set_images)!=0:
                         for path_2 in paths_images_all:
-                            RS_file = search_RS_file(path_2,set_images[0].SeriesDescription)
+                            RS_file = search_RS_path(path_2,set_images[0].SeriesDescription)
                             if len(RS_file)!=0:
                                 RS_file.sort(key = lambda x: (x.StructureSetDate))
                                 ROis = get_ROI_keys_2(RS_file[0])
-                                create_ROI_folders_and_radiomics_specific(RS_file[0],'Brain',folder_path_radiomics,set_images,new_path_save_images)
-                    
+                                if ROI_name.lower()=='all':
+                                    for roi in ROis:
+                                        create_ROI_folders_and_radiomics_specific(RS_file[0],str(roi),folder_path_radiomics,set_images,new_path_save_images)
+                                else:
+                                    create_ROI_folders_and_radiomics_specific(RS_file[0],ROI_name,folder_path_radiomics,set_images,new_path_save_images)
         else:
             path_patient = path_patients+patient
             paths_images_all = get_all_folder_images(path_patient)
-            RS_file_path = 
+            folder_path_radiomics = check_main_radiomics_per_patient(path_patient,path_save)+'/'
+            new_path_save_images = get_path_images_patient(path_patient,path_save)
 
-
-            
-      
+            for path in paths_images_all:
+                set_images = get_set_images(path)
+                if len(set_images)!=0:
+                    for path_2 in paths_images_all:
+                      
+                        RS_file = search_RS_path(path_2,set_images[0].SeriesDescription)
+                        print(path_2)
+                        print(set_images[0].StudyInstanceUID)
+                        if len(RS_file)!=0:
+                            print('*')
+                            RS_file.sort(key = lambda x: (x.StructureSetDate))
+                            ROis = get_ROI_keys_2(RS_file[0])
+                            print(ROis)
+                            if ROI_name.lower()=='all':
+                                for roi in ROis:
+                                    create_ROI_folders_and_radiomics_specific(RS_file[0],str(roi),folder_path_radiomics,set_images,new_path_save_images)
+                            else:
+                                create_ROI_folders_and_radiomics_specific(RS_file[0],ROI_name,folder_path_radiomics,set_images,new_path_save_images)
+                        
+                          
 
 if __name__ == "__main__":
     main()

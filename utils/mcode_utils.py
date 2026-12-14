@@ -43,7 +43,7 @@ def get_dicom_tag_value(dicom, keyword, default=None):
 def get_img_study(path,dicom):
     tag_label_list = ['Date of Imaging',"Image Modality", "Image Identifier","Body Site","Body Structure or Part","Series Date","Study Description","Reason"]
     img_study = {}
-    img_study_keywords = ['SeriesDate','Modality','StudyInstanceUID','AnatomicRegionSequence',"BodyPartExamined", "SeriesDate", 'StudyDescription','ReasonForPerformedProcedureCodeSequenceAttribute']
+    img_study_keywords = ['hasImagingDate','Modality','StudyInstanceUID','AnatomicRegionSequence',"BodyPartExamined", "SeriesDate", 'StudyDescription','ReasonForPerformedProcedureCodeSequenceAttribute']
     
     for label in range(0,len(img_study_keywords)):
         if isinstance(tag_label_list[label], list):
@@ -53,20 +53,22 @@ def get_img_study(path,dicom):
         else:
             img_study[tag_label_list[label]] = str(get_dicom_tag_value(dicom,img_study_keywords[label]))
     
-    return img_study
+    imge_study_full = {'Image Study': img_study}
+    return imge_study_full
 
 #FUNCTION GETS THE PATIENT DATA FROM THE DCM FILES THAT ARE COMPLIANT WITH mCODE
 def get_pat_data_in_dcm(path,dicom):
-    pat_keywords=['PatientName','PatientBirthDate','PatientSex',
-                'EthnicGroup','PatientAge','PatientWeight']
+    pat_keywords=['PatientID','PatientName','PatientBirthDate','PatientSex',
+                'EthnicGroup','PatientAge','PatientWeight','PatientSize']
     
-    pat_labels=["Patient Name","Patient's Birth Date","Patient's Sex",
-                "Patient's Ethnic Group","Patient's Age","Patient's Weight"]
+    pat_labels=["Patient Identifier","hasPatientName","hasBirthDate","hasBirthsex",
+                "Patient Ethnic Group","Patient Age","Weight", "Height"]
     patient_data = {}
     for keyword in range(0,len(pat_keywords)):
         patient_data[pat_labels[keyword]] = str(get_dicom_tag_value(dicom,pat_keywords[keyword]))
-        
-    return patient_data
+    
+    cancer_patient_data = {"Cancer Patient" : {patient_data}}
+    return cancer_patient_data
 
 #GETS THE ACQUISITION ATTRIBUTES OF MEDICAL IMAGES (PART OF THE MEDICAL IMAGES MCODE EXTENSION)
 def get_acq_tags(path,dicom):
@@ -74,7 +76,7 @@ def get_acq_tags(path,dicom):
                         +'\n' + str(get_dicom_tag_value(dicom,'CodeMeaning'))}
             
     acq_labels = ["Scanner Vendor","Scanner Type","Scan Duration",
-                ["Contrast Enhancement/Bolus","Agent","Ingredient"],
+                ["Contrast Enhancement","Contrast Agent","Ingredient"],
                 ["Acquisition Field Of View","Reconstruction FOV Diameter",
                  "FOV Shape","FOV Dimensions", "FOV/Geometry"],
                 ["Patient Instructions","Patient Orientation",
@@ -96,15 +98,16 @@ def get_acq_tags(path,dicom):
                 acquisition_dict[acq_labels[label][0]][acq_labels[label][word]]= str(get_dicom_tag_value(dicom,acq_keywords[label][word-1]))
         else:
              acquisition_dict[acq_labels[label]] = str(get_dicom_tag_value(dicom,acq_keywords[label]))
-        
-    return acquisition_dict
+    
+    acquisition = {"Imaging Acquisition Settings": acquisition_dict}
+    return acquisition
     
 #GETS THE RECONSTRUCTION PARAMETERS OF THE MEDICAL IMAGE OF INTEREST
 #THIS INFORMATION IS PART OF OUR MCODE EXTENSION
 def recon_parameters(path,dicom):
     recon_dict = {}
     recon_labels = ["Image Type","Slice Thickness (mm)","Slice Spacing (mm)", 
-                "Pixel Spacing (mm)", ["Reconstruction Technique","Method","Algoritihm"],
+                "Pixel Spacing (mm)", ["Reconstruction Technique","Method","Algorithm"],
                 "Convolution Kernel"]
     
     recon_keywords = ["Modality","SliceThickness","SpacingBetweenSlices","PixelSpacing",
@@ -132,7 +135,7 @@ def get_ct_tags(path,dicom):
                 #"Image Orientation Patient": list(dicom.ImageOrientationPatient),
                # "Series Instance UID": str(dicom.SeriesInstanceUID),
             
-    ct_labels = ["Image Type", "Scan Mode","KVP","XRayTubeCurrent","Exposure (msec)",
+    ct_labels = ["Image Type", "Scan Mode","Kilovotl Peak","Fixed Tube Current","Exposure",
                "Spiral Pitch","Image Filter"]
                 #"Acquisition Field Of View": {"Scan Field of View": dicom.DataCollectionDiameter,"Reconstruction FOV Diameter": dicom.ReconstructionDiameter,
                 #"FOV Origin": dicom.FieldOfViewOrigin},
@@ -141,8 +144,8 @@ def get_ct_tags(path,dicom):
             
     for keyword in range(0,len(ct_tags)):
         ct_dict[ct_labels[keyword]] = str(get_dicom_tag_value(dicom,ct_tags[keyword]))
-        
-    return ct_dict
+    ct_acq_sett = {'CT Acquisition Settings': ct_dict}    
+    return ct_acq_sett
     
 #MRI INFORMATION OF INTEREST FROM THE DICOM FILE
 #REQUIRED INFORMATION FOR THE mCODE EXTENSION
@@ -203,6 +206,39 @@ def get_pet_tags(dicom):
             pet_dict[pet_labels[label]] = str(get_dicom_tag_value(dicom,pet_tags[label]))
     
     return pet_dict
+
+
+def get_RT_Plan_tags(path,dicom):
+    acquisition_dict = {"Imaging Protocol": str(get_dicom_tag_value(dicom,'PerfomedCodeSequenceAttribute')) 
+                        +'\n' + str(get_dicom_tag_value(dicom,'CodeMeaning'))}
+            
+    acq_labels = ["Scanner Vendor","Scanner Type","Scan Duration",
+                ["Contrast Enhancement/Bolus","Agent","Ingredient"],
+                ["Acquisition Field Of View","Reconstruction FOV Diameter",
+                 "FOV Shape","FOV Dimensions", "FOV/Geometry"],
+                ["Patient Instructions","Patient Orientation",
+                 "Instruction Sequence"]]
+    
+    acq_keywords = ['Manufacturer',
+             'ManufacturerModelName',
+                'AcquisitionTime',
+                ["ContrastBolusAgent",
+                "ContrastBolusIngredient"],
+                ["ReconstructionDiameter",'FieldOfViewShape','FieldOfViewDimensions',"PercentPhaseFieldOfView"],
+                ["PatientOrientation","PatientPosition",
+                 "InstructionSequence"]]
+
+    for label in range(0,len(acq_labels)):
+        if isinstance(acq_labels[label], list):
+            acquisition_dict[acq_labels[label][0]] = {}
+            for word in range(1,len(acq_labels[label])):
+                acquisition_dict[acq_labels[label][0]][acq_labels[label][word]]= str(get_dicom_tag_value(dicom,acq_keywords[label][word-1]))
+        else:
+             acquisition_dict[acq_labels[label]] = str(get_dicom_tag_value(dicom,acq_keywords[label]))
+        
+    return acquisition_dict
+
+
 
 #####################################################
 #  SAVE JSON FILES
@@ -318,10 +354,8 @@ def get_dict_paths(directory_path,paths_dict,folders):
         get_dict_paths(directory_path2,paths_dict,folders2) 
 
 #def save_dose_map()
-
     #resample_dose_dist(dsDose,number_slices,dsCTs,ctArray)
     #save_RT_dose_as_nrrd(rt_dose,set_images,dcm_save_path)
-    
 
 #CREATE THE FOLDER PER EACH LINK PATH IN THE NEW DIRECTORY (SAVE_PATH) 
 #BASICALLY FOR NOW, IT CLONES THE FOLDERS IN EACH PATIENT FOLDER WITHOUT THE FILES, ONLY THE DIRECTORIES
@@ -389,7 +423,6 @@ def check_main_dosimetric_per_patient(path_patient,path_save):
 def check_main_dosiomics_per_patient(path_patient,path_save):
     directory_path = path_patient
     folders = sorted(get_folders_in_directory(directory_path))
-      
     paths_dict = {'Patient':directory_path.split('/')[-1]}
     paths_dict['Folders'] = folders
     folder_path = path_save+"/"+paths_dict['Patient']
@@ -415,10 +448,9 @@ def check_main_radiomics_per_patient(path_patient,path_save):
         print(f"The folder '{folder_path_radiomics}' exists.")
     else:
         create_folder(folder_path_radiomics)
-
+    
     return folder_path_radiomics
         
-
 def create_main_paths_per_patient(path_patient,path_save):
     directory_path = path_patient
     folders = sorted(get_folders_in_directory(directory_path))
@@ -442,9 +474,21 @@ def create_main_paths_per_patient(path_patient,path_save):
     create_folder(folder_path_dosimetric)
     
     return path_save_images, folder_path_radiomics, folder_path_dosiomics, folder_path_dosimetric, folder_path
-    
+
+def get_path_images_patient(path_patient,path_save):
+    directory_path = path_patient
+    folders = sorted(get_folders_in_directory(directory_path))
+    paths_dict = {'Patient':directory_path.split('/')[-1]}
+    paths_dict['Folders'] = folders
+    if paths_dict['Patient']=='':
+        folder_path = path_save+"/patient"
+    else:
+        folder_path = path_save+"/"+paths_dict['Patient']
+        
+    path_save_images = folder_path+'/medical_images'
+
+    return path_save_images
 #def create_folders_main_folders_per_patient(folder_path,new_path_save_images,folder_path_radiomics,folder_path_dosiomics):
-    
 
 def get_all_folder_images(path_patient):
     folder_path_images = sorted(copy_paths(path_patient))
@@ -474,7 +518,6 @@ def create_folder_image(set_images,new_path_save_images):
 def save_dicom_attributes_and_volume(folder_image,new_path_save_images):
     #CREATING FOLDER FOR THE SPECIFIC PATIENT
     #GETTING SET OF IMAGES FROM THE PATH OF THE DATA
-
     name_folder = folder_image.split('/')[-1]
     set_images = radiomics_utils.get_set_images(folder_image)
     image_name = ''

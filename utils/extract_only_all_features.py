@@ -31,25 +31,18 @@ def main():
                 path_save  = '../examples/output_example'
                 path_patient = path_patients+path
                 
-                
                 RS_file_path = search_RS_file(paths_images_all[0],set_images,set_images[0].StudyInstanceUID)
                 create_ROI_folders_and_radiomics_specific(RS_file[-1],ROI_name,folder_path_radiomics,set_images,new_path_save_images)
                 
                 RD_file_path = 
                 all_dosimetric_features_dvh_json(RS_file_path,RD_file_path,PATH_TO_SAVE,factors,str(ROI_name))
                 
-                    
         else:
             path_patient = path_patients+patient
             RS_file_path = 
             RD_file_path = 
             all_dosimetric_features_dvh_json(RS_file_path,RD_file_path,PATH_TO_SAVE,factors,str(ROI_name))
-            
-                
-
     
-
-
 if __name__ == "__main__":
     main()
     

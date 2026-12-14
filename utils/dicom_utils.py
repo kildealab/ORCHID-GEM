@@ -579,57 +579,86 @@ def get_dirs_RD(paths_RT,paths_images_all,dicoPATH=False):
             paths[RT_path] = path_RD
     return paths
     
-def search_RS_path(dir_RS_path,image_UID=None):    
-    if image_UID!=None:
-        RS_files = sorted([os.path.join(dir_RS_path, x) for x in os.listdir(dir_RS_path) if '.dcm' in x])
-        slices = [dcm.dcmread(j, force=True) for j in RS_files]
-        if len(slices)!=0:
-            if slices[0].Modality=='RTSTRUCT' and slices[0].StructureSetLabel==image_UID:
-                return True
-            elif slices[0][0x0008, 0x0016].value=='1.2.840.10008.5.1.4.1.1.481.3' and slices[0].StructureSetLabel==image_UID:
-                return True
+#def search_RS_path(dir_RS_path,image_UID=None):    
+ 
+ #   if image_UID!=None:
+  #      
+   #     RS_files = sorted([os.path.join(dir_RS_path, x) for x in os.listdir(dir_RS_path) if '.dcm' in x])
+      
+    #    slices = [dcm.dcmread(j, force=True) for j in RS_files]
+     #   if len(slices)!=0:
+      #      if slices[0].Modality=='RTSTRUCT' and slices[0].StructureSetLabel==image_UID:
+       #         return True
+        #    elif slices[0][0x0008, 0x0016].value=='1.2.840.10008.5.1.4.1.1.481.3' and slices[0].StructureSetLabel==image_UID:
+         #       return True
                 #else:
                     #print('############  Check RT format ############')
        
                 #uid_rt = slices[0].ReferencedFrameOfReferenceSequence[0].RTReferencedStudySequence[0].RTReferencedSeriesSequence[0]
                 #if slices[0].Modality=='RTSTRUCT' and uid_rt==image_UID:
                 ##
+                
+
+def search_RS_path(dir_RS_path,image_UID=None):
+    format= os.listdir(dir_RS_path)[0].split('.')[-1]
+    print(dir_RS_path)
+    if image_UID!=None:
+     
+      if format=='dcm':
+          RS_files = sorted([os.path.join(dir_RS_path, x) for x in os.listdir(dir_RS_path) if '.dcm' in x])
+          slices = [dcm.dcmread(j, force=True) for j in RS_files]
+          try:
+              files_filtered = [i for i in slices if i.Modality=='RTSTRUCT' and i.StudyInstanceUID==image_UID]
+              print(files_filtered)
+              return files_filtered
+          except:
+              RS = '1.2.840.10008.5.1.4.1.1.481.3'
+              files_filtered = [i for i in slices if i[0x0008, 0x0016].value==RS and i.StudyInstanceUID==image_UID]
+              return files_filtered   
+              
+    elif format=='nii':
+        RS_files = sorted([os.path.join(dir_RS_path, x) for x in os.listdir(dir_RS_path) if '.nii' in x])
+        return RS_files
+    elif format=='nrrd':
+        RS_files = sorted([os.path.join(dir_RS_path, x) for x in os.listdir(dir_RS_path) if '.nrrd' in x])
+        return RS_files
         
 def get_dirs_RT(paths_images_all,dicoPATH=False):
     paths = {}
     for path in paths_images_all:
         set_images = get_set_images(path)
-        if len(set_images)!=0:
-            if dicoPATH==False:
-                for path_2 in paths_images_all:
-                    RS_file = search_RS_path(path_2,set_images[0].SeriesDescription)
-                    if RS_file==True:
-                        RS_files = sorted([os.path.join(path_2, x) for x in os.listdir(path_2) if '.dcm' in x])
-                        paths[path] = RS_files[0]
+        if set_images!=None:
+            if len(set_images)!=0:
+                if dicoPATH==False:
+                    for path_2 in paths_images_all:
+                        RS_file = search_RS_path(path_2,set_images[0].SeriesDescription)
+                        if RS_file==True:
+                            RS_files = sorted([os.path.join(path_2, x) for x in os.listdir(path_2) if '.dcm' in x])
+                            paths[path] = RS_files[0]
+                        else:
+                            continue
+                else:
+                    if path.split('/')[-1][9:11] == 'CT' and len(path.split('/')[-1])==23:
+                        path_RS = get_path_RS_dicoPATH(path)
+                        paths[path] = path_RS
                     else:
                         continue
-            else:
-                if path.split('/')[-1][9:11] == 'CT' and len(path.split('/')[-1])==23:
-                    path_RS = get_path_RS_dicoPATH(path)
-                    paths[path] = path_RS
-                else:
-                    continue
+        else:
+            continue
     return paths
     
-def search_RS_file(path,image_UID=None):
-    RS_files = get_set_RS_path(path,image_UID)
-    return RS_files
+#def search_RS_file(path,image_UID=None):
+ #   RS_files = get_set_RS_path(path,image_UID)
+  #  return RS_files
 
 def get_path_RS_dicoPATH(path_CT):   
-    '''Gets the RS path (Rt structure file) for the CT folder'''  
+    '''Gets the RS path (RT structure file) for the CT folder'''  
     file_RS = [x for x in os.listdir(path_CT) if 'RS' in x][0]
     return os.path.join(path_CT, file_RS)
 
 def get_path_RD_dicoPATH(path_RS): 
     file_RD = [x for x in os.listdir(path_RS) if 'RD' in x]
-    files = [[dcm.dcmread(path_RS+'/'+x).InstanceCreationTime,x] for x in file_RD]
-    sorted_data = sorted(files)# finds the RD file with the name RD.######.dcm
-    #print(sorted_data)
-    return os.path.join(path_RS, sorted_data[-1][-1])
-
+    files2 = [[dcm.dcmread(path_RS+'/'+x).SeriesNumber,x] for x in file_RD]
+    sorted_data = sorted(files2)# finds the RD file with the name RD.######.dcm
+    return os.path.join(path_RS, sorted_data[0][-1])
 

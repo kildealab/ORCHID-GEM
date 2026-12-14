@@ -111,7 +111,7 @@ def main():
                     if len(set_images)!=0:
                         RS_file = search_RS_file(paths_images_all[0],set_images,set_images[0].StudyInstanceUID)
                         RS_file.sort(key = lambda x: (x.StructureSetDate))
-                        create_ROI_folders_and_radiomics_specific(RS_file[-1],'Parotid_R',folder_path_radiomics,set_images,new_path_save_images)
+                        create_ROI_folders_and_radiomics_specific(RS_file[-1],ROI_name,folder_path_radiomics,set_images,new_path_save_images)
                         gc.collect()
                                     
             end = time.time()

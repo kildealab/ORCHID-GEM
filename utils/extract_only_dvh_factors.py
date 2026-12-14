@@ -20,7 +20,7 @@ factors = ['D0', 'D100', 'D50','mean','V0.5cc']
 
 path_patients = '../examples/GBM_burdenko_example/'
 path_save   = '../examples/output_example'
-dicoPATH = True
+dicoPATH = False
 
 def main():
     start = time.time()
@@ -56,9 +56,13 @@ def main():
                         RD_file_path = paths_RD[RS_file_path_2]
                     
                         all_dosimetric_features_dvh_json_input(RS_file_path,RD_file_path,PATH_TO_SAVE,factors,str(ROI_name))
+                        
+                end = time.time()
+                print("%%%%%%%%%%%%%%%%%%% Total time per patient %%%%%%%%%%%%%%%%%")
+                print('                      '+str(end-start)+" seconds              ")
+                print('\n')
             
         else:
-            
             path_patient = path_patients+patient
             PATH_TO_SAVE = check_main_dosimetric_per_patient(path_patient,path_save)+'/'
             
@@ -70,15 +74,20 @@ def main():
             
             gc.collect()
             for key in paths_RT.items():
-                    RS_file_path = paths_RT[key[0]]
-                    RS_file_path_2 = ("/").join(RS_file_path.split('/')[:-1])
-                    keys_RD = [key_RD[0] for key_RD in paths_RD.items()]
+                RS_file_path = paths_RT[key[0]]
+                RS_file_path_2 = ("/").join(RS_file_path.split('/')[:-1])
+                keys_RD = [key_RD[0] for key_RD in paths_RD.items()]
                 
-                    if RS_file_path_2 in keys_RD:
-                        RD_file_path = paths_RD[RS_file_path_2]
-                        all_dosimetric_features_dvh_json_input(RS_file_path,RD_file_path,PATH_TO_SAVE,factors,str(ROI_name))
-            
-#TO DO: IF A PATIENT DOES NOT 
+                if RS_file_path_2 in keys_RD:
+                    RD_file_path = paths_RD[RS_file_path_2]
+                    all_dosimetric_features_dvh_json_input(RS_file_path,RD_file_path,PATH_TO_SAVE,factors,str(ROI_name))
+
+            end = time.time()
+            print("%%%%%%%%%%%%%%%%%%% Total time per patient %%%%%%%%%%%%%%")
+            print('                      '+str(end-start)+" seconds              ")
+            print('\n')
+
+
 if __name__ == "__main__":
     main()
     

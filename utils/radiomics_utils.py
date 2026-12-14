@@ -26,8 +26,8 @@ from scipy.ndimage import shift
 from matplotlib import ticker
 import sys
 sys.path.append('../longiDICOM/code')
-import RD_tools
-from RD_tools import find_dose_file, get_dose_in_gy, get_dose_xyz, get_dose_spacing, resample_dose_map_3D, resize_dose_map_3D, get_struct_dose_values, create_binary_mask, extract_dose_values
+#import RD_tools
+#from RD_tools import find_dose_file, get_dose_in_gy, get_dose_xyz, get_dose_spacing, resample_dose_map_3D, resize_dose_map_3D, get_struct_dose_values, create_binary_mask, extract_dose_values
 from rs_tools import find_RS_file, find_ROI_names
 from mcode_utils import save_JSON_attributes
 from dicompylercore import dicomparser, dvh, dvhcalc
@@ -43,30 +43,34 @@ from mcode_utils import *
 
 #GETS THE FORMAT OF THE MEDICAL IMAGES EITHER DCM, NII OR NRRD
 def get_set_images(dir_image_path):
-    format_image = os.listdir(dir_image_path)[0].split('.')[-1]
-    if format_image=='dcm':
-        img_files = sorted([os.path.join(dir_image_path, x) for x in os.listdir(dir_image_path) if '.dcm' in x])
-        slices = [dcm.dcmread(j, force=True) for j in img_files]
+   
+    try:
+        format_image = os.listdir(dir_image_path)[0].split('.')[-1]
+        if format_image=='dcm':
+            img_files = sorted([os.path.join(dir_image_path, x) for x in os.listdir(dir_image_path) if '.dcm' in x])
+            slices = [dcm.dcmread(j, force=True) for j in img_files]
        
-        try:
-            slice_filtered = [i for i in slices if i.Modality in ['CT','CBCT','CBCT_SCAN','MR','PT']]
-            return slice_filtered
-        except:
+            try:
+                slice_filtered = [i for i in slices if i.Modality in ['CT','CBCT','CBCT_SCAN','MR','PT']]
+                return slice_filtered
+            except:
 #CHECKING THAT IF THE UID IS NOT AVAILABLE THE TAG MODALITY IS ANOTHER WAY TO GET THE TYPE OF DCM IMAGE         
-            CT = '1.2.840.10008.5.1.4.1.1.2'
-            MR = '1.2.840.10008.5.1.4.1.1.4'
-            PT = '1.2.840.10008.5.1.4.1.1.128'
-            slice_filtered = [i for i in slices if i[0x0008, 0x0016].value in [CT, MR,PT]]
-            return slice_filtered   
-    elif format_image=='nii':
-        img_files = sorted([os.path.join(dir_image_path, x) for x in os.listdir(dir_image_path) if '.nii' in x])
-        return img_files
-    elif format_image=='nrrd':
-        img_files = sorted([os.path.join(dir_image_path, x) for x in os.listdir(dir_image_path) if '.nrrd' in x])
-        return img_files
-    else:
-        print('************* Error in path: No medical images found *************')
-        return []
+                CT = '1.2.840.10008.5.1.4.1.1.2'
+                MR = '1.2.840.10008.5.1.4.1.1.4'
+                PT = '1.2.840.10008.5.1.4.1.1.128'
+                slice_filtered = [i for i in slices if i[0x0008, 0x0016].value in [CT, MR,PT]]
+                return slice_filtered   
+        elif format_image=='nii':
+            img_files = sorted([os.path.join(dir_image_path, x) for x in os.listdir(dir_image_path) if '.nii' in x])
+            return img_files
+        elif format_image=='nrrd':
+            img_files = sorted([os.path.join(dir_image_path, x) for x in os.listdir(dir_image_path) if '.nrrd' in x])
+            return img_files
+        else:
+            print('************* Error in path: No medical images found *************')
+            return []
+    except:
+        print('************ No files in the folder ***************')
 
 #IT GETS THE MASKS WHEN THEY ARE SAVED IN NII.GZ
 def get_set_masks_nii(dir_mask_path,ROI):
@@ -199,8 +203,7 @@ def save_img_nii_as_nrrd(set_image,save_path,image_name):
         print("--------------------------------------------------------")
         print(f"-   Failed to write nrrd file {image_name} to {save_path}   -")
         print("--------------------------------------------------------")
-
-    
+  
 
 def create_ROI_folders_and_radiomics(RS_file,folder_path_radiomics,set_images,new_path_save_images):
     ROI_names = get_ROI_keys_2(RS_file)
@@ -231,8 +234,9 @@ def create_ROI_folders_and_radiomics(RS_file,folder_path_radiomics,set_images,ne
          #   print('--------------------------------------------------')
           #  print('-     No possible to get the voxel based features: check the mask   -')
            # print('--------------------------------------------------')
-   
-def create_ROI_folders_and_radiomics_specific(RS_file,ROI,folder_path_radiomics,set_images,new_path_save_images): 
+
+
+def get_mask(RS_file,ROI,folder_path_radiomics,set_images,new_path_save_images): 
     new_folder = folder_path_radiomics+'/'+ROI+'_radiomics'
     create_folder(new_folder)
     
@@ -243,23 +247,40 @@ def create_ROI_folders_and_radiomics_specific(RS_file,ROI,folder_path_radiomics,
     file_name = RS_save_path.split('/')[-1]
     image_path= new_path_save_images+'/'+file_name+'/'+file_name+'.nrrd'
     
-    #try:
-    get_radiomics('segmentation',image_path,mask_path,ROI,RS_save_path)
-    #except:
-     #   print('--------------------------------------------------')
-      #  print('-     No possible to get the segmentation based features: check the mask    -')
-       # print('--------------------------------------------------')
+    try:
+        get_radiomics('segmentation',image_path,mask_path,ROI,RS_save_path)
+    except:
+        print('--------------------------------------------------')
+        print('-     No possible to get the segmentation based features: check the mask    -')
+        print('--------------------------------------------------')
+
+
+def create_ROI_folders_and_radiomics_specific(RS_file,ROI,folder_path_radiomics,set_images,new_path_save_images): 
+    new_folder = folder_path_radiomics+'/'+ROI+'_radiomics'
+    create_folder(new_folder)
+    
+    RS_save_path = create_folder_image(set_images,new_folder)
+    create_folder(RS_save_path)
+    mask_path = save_RT_tructure_dcm_as_nrrd(ROI, RS_file, set_images, RS_save_path)
+    
+    file_name = RS_save_path.split('/')[-1]
+    image_path= new_path_save_images+'/'+file_name+'/'+file_name+'.nrrd'
+    try:
+      get_radiomics('segmentation',image_path,mask_path,ROI,RS_save_path)
+    except:
+        print('--------------------------------------------------')
+        print('-     No possible to get the segmentation based features: check the mask    -')
+        print('--------------------------------------------------')
+    
+    
     create_folder(RS_save_path+'/voxel_based')
     
-    #try:
-    get_radiomics('voxel',image_path,mask_path,ROI,RS_save_path)
-    #except:
-     #   print('--------------------------------------------------')
-      #  print('-     No possible to get the voxel based features: check the mask    -')
-       # print('--------------------------------------------------')
-
-
-
+    try:
+      get_radiomics('voxel',image_path,mask_path,ROI,RS_save_path)
+    except:
+        print('--------------------------------------------------')
+        print('-     No possible to get the voxel based features: check the mask    -')
+        print('--------------------------------------------------')
 
 
 #GET IMAGE FROM DCM TO NRRD
@@ -328,6 +349,7 @@ def get_ROI_keys(RS_file_path):  #ROI Name different from the PTV
 #FUNCTION TO GET THE KEYS FOR EACH NAME ROI
 def get_ROI_keys_2(RS_file):  #ROI Name different from the PTV
     contour_keys = RS_file.StructureSetROISequence
+    print(contour_keys)
     return [str(x.ROIName) for x in contour_keys]
 
 #FUNCTION TO GET THE KEY NAME FOR THE PTV RELATED ELEMENTS
@@ -416,16 +438,19 @@ def get_dosimetric_from_RD_data(ROI_name,RT_file,RS_file):
 def get_dosimetric_factors_dvh(index_roi,RS_file_path,RD_file_path,factors = ['D0', 'D100', 'D50','mean']):
     
     rtdose = dicomparser.DicomParser(RD_file_path)
-    calc_dvh = dvh.DVH.from_dicom_dvh(rtdose.ds, index_roi)
-    result_factors = []
-    for factor in factors:
-        if factor=='mean':
-            result_factors.append(calc_dvh.mean)
-        else:
-            dose_f = calc_dvh.statistic(factor).value
-            result_factors.append(dose_f)      
-    return result_factors, factors
-
+    try:
+        calc_dvh = dvh.DVH.from_dicom_dvh(rtdose.ds, index_roi)
+        result_factors = []
+        for factor in factors:
+            if factor=='mean':
+                result_factors.append(calc_dvh.mean)
+            else:
+                dose_f = calc_dvh.statistic(factor).value
+                result_factors.append(dose_f)      
+        return result_factors, factors
+    except:
+        print("ROI does not have DVH Sequence")
+        return        
 
 def search_check_keys(roi_names,ROI_name):
     stri = ''
@@ -560,11 +585,9 @@ def get_data_from_documents(path,type):
 #GET RADIOMICS FUNCTION, WITH METHOD AS INPUT TO GET THE FEATURES SEGMENTATION BASED OR VOXEL BASED
 #FOR VOXEL BASED IT RETURNS THE FEATURE MAP.
 def get_radiomics(method,image_file,mask_file,ROIName,path_radiomics):
-    
     maskName = sitk.ReadImage(mask_file,imageIO='NrrdImageIO')
     imageName = sitk.ReadImage(image_file,imageIO='NrrdImageIO')
 
-    
     software_version = radiomics.__version__
     parameters = os.path.abspath(os.path.join('Params.yaml'))
                           
@@ -699,7 +722,8 @@ def get_only_radiomics(imageName,maskName,ROIname,path_radiomics,method):
     get_radiomics(method,imageName,maskName,ROIname,path_radiomics)
     return
 
-def get_only_dosiomics(imageName,maskName,ROIname,path_dosiomics,method):
+def get_only_dosiomics_per_ROI(imageName,maskName,ROIname,path_dosiomics,method):
+    
     get_dosiomics(method,imageName,maskName,ROIname,path_dosiomics)
     return
 
